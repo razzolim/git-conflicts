@@ -1,0 +1,63 @@
+{
+  "name": "git-conflict",
+  "productName": "git-conflict",
+  "version": "0.1.0",
+  "description": "CLI-invoked three-way merge conflict resolver with a free-form, editable result",
+  "author": "razzolim",
+  "license": "MIT",
+  "main": "out/main/index.js",
+  "bin": {
+    "git-conflicts": "bin/git-conflicts",
+    "git-changes": "bin/git-changes"
+  },
+  "files": [
+    "bin",
+    "out"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/razzolim/git-conflicts.git"
+  },
+  "homepage": "https://github.com/razzolim/git-conflicts#readme",
+  "keywords": [
+    "git",
+    "merge",
+    "conflict",
+    "resolver",
+    "mergetool",
+    "electron"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:main": "tsc -p tsconfig.node.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "prepublishOnly": "npm run build && npm test",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:linux": "npm run build && electron-builder --linux"
+  },
+  "dependencies": {
+    "electron": "^45.8.2"
+  },
+  "devDependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "diff": "^9.0.0",
+    "electron-builder": "^26.18.0",
+    "monaco-editor": "^0.58.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4"
+  }
+}

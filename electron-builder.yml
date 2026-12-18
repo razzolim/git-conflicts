@@ -1,0 +1,32 @@
+appId: dev.razzolim.gitconflict
+productName: git-conflict
+copyright: Copyright © 2026 razzolim
+
+directories:
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+
+extraResources:
+  - from: bin/git-conflicts
+    to: bin/git-conflicts
+
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: true
+  # Signing / notarization is optional for local builds:
+  # identity: null
+  # notarize: false
+
+linux:
+  category: Development
+  target:
+    - AppImage
+    - deb
+  maintainer: razzolim
+  synopsis: Three-way merge conflict resolver

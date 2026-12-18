@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/*
+ * `git changes` launcher.
+ *
+ * Git runs `git-changes` for the subcommand `git changes`. This wrapper:
+ *   1. verifies we are inside a git repository,
+ *   2. launches the Electron app in changes mode rooted at the caller's working
+ *      directory (staged/unstaged diff viewer),
+ *   3. waits for the window to close.
+ */
+'use strict';
+
+const { execFileSync, spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const appDir = path.resolve(__dirname, '..');
+const args = process.argv.slice(2);
+
+function isGitRepo() {
+  try {
+    execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function runApp(extraArgs) {
+  let electronPath;
+  try {
+    electronPath = require('electron');
+  } catch {
+    console.error('git-changes: Electron is not installed. Run `npm install` in ' + appDir);
+    process.exit(1);
+  }
+  if (typeof electronPath !== 'string') {
+    console.error('git-changes: could not locate the Electron binary. Run `npm install` in ' + appDir);
+    process.exit(1);
+  }
+  const result = spawnSync(electronPath, [appDir, ...extraArgs], { stdio: 'inherit' });
+  if (result.error) {
+    console.error('git-changes: failed to launch: ' + result.error.message);
+    process.exit(1);
+  }
+  return result.status === null ? 1 : result.status;
+}
+
+if (!isGitRepo()) {
+  console.error('git-changes: not a git repository (or git is not installed).');
+  process.exit(1);
+}
+
+// Extra Electron/Chromium flags (e.g. --remote-debugging-port=9222) are forwarded for debugging.
+const passthrough = args.filter((arg) => arg.startsWith('--'));
+const code = runApp(['--changes', '--cwd', process.cwd(), ...passthrough]);
+process.exit(code);

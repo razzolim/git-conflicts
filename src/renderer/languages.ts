@@ -1,0 +1,73 @@
+const BY_FILENAME: Record<string, string> = {
+  dockerfile: 'dockerfile',
+  makefile: 'makefile',
+  gemfile: 'ruby',
+  rakefile: 'ruby',
+  'cmakelists.txt': 'cmake',
+  'package.json': 'json',
+  'tsconfig.json': 'json',
+};
+
+const BY_EXT: Record<string, string> = {
+  ts: 'typescript',
+  tsx: 'typescript',
+  mts: 'typescript',
+  cts: 'typescript',
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  json: 'json',
+  jsonc: 'json',
+  css: 'css',
+  scss: 'scss',
+  less: 'less',
+  html: 'html',
+  htm: 'html',
+  md: 'markdown',
+  markdown: 'markdown',
+  py: 'python',
+  rb: 'ruby',
+  go: 'go',
+  rs: 'rust',
+  java: 'java',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  c: 'c',
+  h: 'c',
+  cpp: 'cpp',
+  cc: 'cpp',
+  cxx: 'cpp',
+  hpp: 'cpp',
+  cs: 'csharp',
+  php: 'php',
+  sh: 'shell',
+  bash: 'shell',
+  zsh: 'shell',
+  yml: 'yaml',
+  yaml: 'yaml',
+  xml: 'xml',
+  svg: 'xml',
+  sql: 'sql',
+  swift: 'swift',
+  lua: 'lua',
+  toml: 'ini',
+  ini: 'ini',
+  proto: 'protobuf',
+  graphql: 'graphql',
+  gql: 'graphql',
+  tf: 'hcl',
+  dart: 'dart',
+  scala: 'scala',
+  pl: 'perl',
+  r: 'r',
+  ps1: 'powershell',
+};
+
+export function languageForPath(filePath: string): string {
+  const base = filePath.split(/[\\/]/).pop()?.toLowerCase() ?? '';
+  if (BY_FILENAME[base]) return BY_FILENAME[base];
+  const dot = base.lastIndexOf('.');
+  if (dot < 0) return 'plaintext';
+  return BY_EXT[base.slice(dot + 1)] ?? 'plaintext';
+}

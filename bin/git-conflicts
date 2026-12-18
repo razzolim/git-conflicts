@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/*
+ * `git conflicts` launcher.
+ *
+ * Git runs `git-conflicts` for the subcommand `git conflicts`. This wrapper:
+ *   1. verifies we are inside a repository with unmerged files,
+ *   2. launches the Electron app rooted at the caller's working directory,
+ *   3. waits for the window to close, then prints what to do next.
+ *
+ * `git-conflicts --mergetool <BASE> <LOCAL> <REMOTE> <MERGED>` runs the app in
+ * single-file mergetool mode (for `git mergetool` integration).
+ */
+'use strict';
+
+const { execFileSync, spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const appDir = path.resolve(__dirname, '..');
+const args = process.argv.slice(2);
+
+function countUnmerged() {
+  try {
+    const out = execFileSync('git', ['ls-files', '--unmerged', '-z'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    const paths = new Set();
+    for (const record of out.split('\0')) {
+      if (!record) continue;
+      const tab = record.indexOf('\t');
+      if (tab >= 0) paths.add(record.slice(tab + 1));
+    }
+    return paths.size;
+  } catch {
+    return null;
+  }
+}
+
+function runApp(extraArgs) {
+  let electronPath;
+  try {
+    electronPath = require('electron');
+  } catch {
+    console.error('git-conflicts: Electron is not installed. Run `npm install` in ' + appDir);
+    process.exit(1);
+  }
+  if (typeof electronPath !== 'string') {
+    console.error('git-conflicts: could not locate the Electron binary. Run `npm install` in ' + appDir);
+    process.exit(1);
+  }
+  const result = spawnSync(electronPath, [appDir, ...extraArgs], { stdio: 'inherit' });
+  if (result.error) {
+    console.error('git-conflicts: failed to launch: ' + result.error.message);
+    process.exit(1);
+  }
+  return result.status === null ? 1 : result.status;
+}
+
+if (args[0] === '--mergetool') {
+  const merged = args[4];
+  const code = runApp(['--mergetool', ...args.slice(1, 5)]);
+  process.exit(code);
+}
+
+const conflictCount = countUnmerged();
+if (conflictCount === null) {
+  console.error('git-conflicts: not a git repository (or git is not installed).');
+  process.exit(1);
+}
+if (conflictCount === 0) {
+  console.log('Nothing to resolve: no merge conflicts.');
+  process.exit(0);
+}
+
+// Extra Electron/Chromium flags (e.g. --remote-debugging-port=9222) are forwarded for debugging.
+const passthrough = args.filter((arg) => arg.startsWith('--'));
+const code = runApp(['--cwd', process.cwd(), ...passthrough]);
+const left = countUnmerged();
+
+if (code !== 0) {
+  process.exit(code);
+}
+
+if (left === 0) {
+  console.log('\nAll conflicts are staged. Finish with: git commit   (or: git merge --continue)');
+} else {
+  console.log(
+    `\n${left} conflicted file${left === 1 ? '' : 's'} still unmerged in git's index.` +
+      '\nWhen you are done: git add <resolved files>, then git commit / git merge --continue.',
+  );
+}
